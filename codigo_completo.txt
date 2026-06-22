@@ -1,0 +1,356 @@
+﻿
+========== C:\Users\remag\OneDrive\Desktop\ColoreoDeGrafos\src\AplicacionGrafoColor.java ==========
+import javax.swing.*;
+import java.awt.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedList;
+
+public class AplicacionGrafoColor extends JFrame {
+
+    private JTextField txtCantidadNodos;
+    private JPanel panelCoordenadas;
+    private JTextArea txtAristas;
+    private ArrayList<JTextField> camposX;
+    private ArrayList<JTextField> camposY;
+
+    public AplicacionGrafoColor() {
+        setTitle("ConfiguraciÃ³n del Grafo");
+        setSize(400, 600);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout());
+
+        // --- PANEL SUPERIOR: Cantidad de Nodos ---
+        JPanel panelTop = new JPanel(new FlowLayout());
+        panelTop.add(new JLabel("Cantidad de Nodos:"));
+        txtCantidadNodos = new JTextField(5);
+        panelTop.add(txtCantidadNodos);
+        JButton btnSetNodos = new JButton("Confirmar");
+        panelTop.add(btnSetNodos);
+        add(panelTop, BorderLayout.NORTH);
+
+        // --- PANEL CENTRAL: Coordenadas y Aristas ---
+        JPanel panelCentro = new JPanel(new BorderLayout());
+
+        panelCoordenadas = new JPanel();
+        panelCoordenadas.setLayout(new BoxLayout(panelCoordenadas, BoxLayout.Y_AXIS));
+        JScrollPane scrollCoordenadas = new JScrollPane(panelCoordenadas);
+        scrollCoordenadas.setBorder(BorderFactory.createTitledBorder("Ubicaciones (X, Y)"));
+        panelCentro.add(scrollCoordenadas, BorderLayout.CENTER);
+
+        txtAristas = new JTextArea(5, 20);
+        JScrollPane scrollAristas = new JScrollPane(txtAristas);
+        scrollAristas.setBorder(BorderFactory.createTitledBorder("Aristas (Ej: 0-1, un par por lÃ­nea)"));
+        panelCentro.add(scrollAristas, BorderLayout.SOUTH);
+
+        add(panelCentro, BorderLayout.CENTER);
+
+        // --- PANEL INFERIOR: Botones ---
+        JPanel panelBotones = new JPanel(new GridLayout(2, 1, 5, 5));
+
+        JButton btnPrecargar = new JButton("Precargar ejemplo (10 nodos)");
+        btnPrecargar.setFont(new Font("Arial", Font.PLAIN, 12));
+        btnPrecargar.setBackground(new Color(70, 130, 180));
+        btnPrecargar.setForeground(Color.WHITE);
+        btnPrecargar.setOpaque(true);
+        panelBotones.add(btnPrecargar);
+
+        JButton btnGenerar = new JButton("Generar Grafo");
+        btnGenerar.setFont(new Font("Arial", Font.BOLD, 14));
+        panelBotones.add(btnGenerar);
+
+        add(panelBotones, BorderLayout.SOUTH);
+
+        // --- EVENTOS ---
+        btnSetNodos.addActionListener(e -> generarCamposCoordenadas());
+        btnGenerar.addActionListener(e -> construirYMostrarGrafo());
+        btnPrecargar.addActionListener(e -> precargarDatos());
+    }
+
+    private void generarCamposCoordenadas() {
+        try {
+            int n = Integer.parseInt(txtCantidadNodos.getText());
+            panelCoordenadas.removeAll();
+            camposX = new ArrayList<>();
+            camposY = new ArrayList<>();
+
+            for (int i = 0; i < n; i++) {
+                JPanel fila = new JPanel(new FlowLayout(FlowLayout.LEFT));
+                fila.add(new JLabel("Nodo " + i + " -> X:"));
+                JTextField x = new JTextField(4);
+                fila.add(x);
+                camposX.add(x);
+
+                fila.add(new JLabel("Y:"));
+                JTextField y = new JTextField(4);
+                fila.add(y);
+                camposY.add(y);
+
+                panelCoordenadas.add(fila);
+            }
+            panelCoordenadas.revalidate();
+            panelCoordenadas.repaint();
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Ingrese un nÃºmero vÃ¡lido.");
+        }
+    }
+
+    private void precargarDatos() {
+        // Coordenadas predefinidas para 10 nodos
+        int[] xs = {800, 700, 900, 600, 1000, 500, 1100, 400, 1200, 300};
+        int[] ys = {400, 100, 400,  50, 200, 500,  800, 300,  600,  30};
+
+        // 1. Poner la cantidad de nodos y generar los campos
+        txtCantidadNodos.setText("10");
+        generarCamposCoordenadas();
+
+        // 2. Rellenar coordenadas
+        for (int i = 0; i < xs.length; i++) {
+            camposX.get(i).setText(String.valueOf(xs[i]));
+            camposY.get(i).setText(String.valueOf(ys[i]));
+        }
+
+        // 3. Rellenar aristas
+        String aristas =
+            "0-1\n0-2\n0-3\n0-4\n0-5\n0-6\n0-7\n0-8\n0-9\n" +
+            "2-9\n2-6\n7-3\n7-4\n4-6\n4-1\n3-5\n3-1\n5-1\n5-6\n6-8\n5-7\n7-9";
+        txtAristas.setText(aristas);
+    }
+
+    private void construirYMostrarGrafo() {
+        try {
+            int n = camposX.size();
+            if (n == 0) return;
+
+            ArrayList<Nodo> listaNodos = new ArrayList<>();
+            GrafoLogica grafo = new GrafoLogica(n);
+
+            // 1. Crear nodos con sus coordenadas
+            for (int i = 0; i < n; i++) {
+                int x = Integer.parseInt(camposX.get(i).getText());
+                int y = Integer.parseInt(camposY.get(i).getText());
+                listaNodos.add(new Nodo(i, "N" + i, x, y));
+            }
+
+            // 2. Leer aristas
+            ArrayList<Arista> listaAristas = new ArrayList<>();
+            String[] lineas = txtAristas.getText().split("\n");
+            for (String linea : lineas) {
+                if (linea.trim().isEmpty()) continue;
+                String[] partes = linea.split("-");
+                if (partes.length == 2) {
+                    int origen = Integer.parseInt(partes[0].trim());
+                    int destino = Integer.parseInt(partes[1].trim());
+
+                    grafo.agregarArista(origen, destino);
+
+                    Nodo n1 = listaNodos.get(origen);
+                    Nodo n2 = listaNodos.get(destino);
+                    listaAristas.add(new Arista((int) n1.getX(), (int) n1.getY(),
+                                                (int) n2.getX(), (int) n2.getY()));
+                }
+            }
+
+            // 3. Colorear el grafo
+            int[] coloresAsignados = grafo.colorear();
+
+            // 4. Mostrar en pantalla completa
+            SwingUtilities.invokeLater(() -> {
+                JFrame ventanaGrafo = new JFrame("Grafo Coloreado");
+                ventanaGrafo.setExtendedState(JFrame.MAXIMIZED_BOTH);
+                ventanaGrafo.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+
+                LienzoGrafo lienzo = new LienzoGrafo(listaNodos, listaAristas, coloresAsignados);
+                ventanaGrafo.add(lienzo);
+                ventanaGrafo.setVisible(true);
+            });
+
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Error en los datos ingresados. Verifique coordenadas y aristas.");
+            ex.printStackTrace();
+        }
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new AplicacionGrafoColor().setVisible(true));
+    }
+}
+
+// =========================================================
+// CLASES DE SOPORTE (LÃ³gica y GrÃ¡ficos)
+// FIX: Se eliminaron las definiciones duplicadas de Nodo y Arista
+//      que causaban error "duplicate class" al compilar junto con
+//      Nodo.java y Arista.java.
+// =========================================================
+
+// ... (resto del cÃ³digo de AplicacionGrafoColor.java)
+
+class GrafoLogica {
+    private int V;
+    private LinkedList<Integer>[] nodosAdyacentes;
+
+    @SuppressWarnings("unchecked")
+    public GrafoLogica(int v) {
+        V = v;
+        nodosAdyacentes = new LinkedList[v];
+        for (int i = 0; i < v; i++) nodosAdyacentes[i] = new LinkedList<>();
+    }
+
+    public void agregarArista(int v, int w) {
+        nodosAdyacentes[v].add(w);
+        nodosAdyacentes[w].add(v);
+        // Grafo no dirigido
+    }
+
+    public int[] colorear() {
+
+        int[] resultado = new int[V];
+        Arrays.fill(resultado, -1);
+
+        // FIX: el bucle arranca desde u=0 en lugar de hardcodear resultado[0]=0
+        // y saltar al Ã­ndice 1. Hardcodear el primer nodo causaba que algunos
+        // vecinos no se detectaran correctamente, produciendo colores repetidos
+        // entre nodos adyacentes (ej: N5 y N6 recibÃ­an el mismo color).
+        boolean[] ocupado = new boolean[V];
+
+        for (int u = 0; u < V; u++) {
+            // Marcar los colores ocupados por vecinos ya coloreados
+            for (int vecino : nodosAdyacentes[u]) {
+                if (resultado[vecino] != -1) {
+                    ocupado[resultado[vecino]] = true;
+                }
+            }
+
+            // Asignar el primer color no ocupado
+            // Asignar el primer color no ocupado
+            int cr;
+            for (cr = 0; cr < V; cr++) {
+                if (!ocupado[cr]) break;
+            }
+
+        // LOG DE DEPURACIÃ“N
+            System.out.println("Nodo N" + u + " -> Ocupados: " + Arrays.toString(ocupado) + " -> Color asignado: " + cr);
+
+
+            resultado[u] = cr;
+            for (cr = 0; cr < V; cr++) {
+                if (!ocupado[cr]) break;
+            }
+            resultado[u] = cr;
+
+            // Resetear para el siguiente nodo
+            Arrays.fill(ocupado, false);
+        }
+        System.out.println("---------------------------------------------------------------------------------------");
+        return resultado;
+    }
+}
+
+// ... (resto del cÃ³digo de AplicacionGrafoColor.java y otras clases)
+
+class LienzoGrafo extends JPanel {
+    private ArrayList<Nodo> nodos;
+    private ArrayList<Arista> aristas;
+    private int[] coloresNodos;
+
+    private Color[] paleta = {
+        Color.RED, Color.GREEN, Color.BLUE, Color.YELLOW,
+        Color.ORANGE, Color.CYAN, Color.MAGENTA, Color.PINK, Color.LIGHT_GRAY
+    };
+
+    public LienzoGrafo(ArrayList<Nodo> nodos, ArrayList<Arista> aristas, int[] coloresNodos) {
+        this.nodos = nodos;
+        this.aristas = aristas;
+        this.coloresNodos = coloresNodos;
+        setBackground(Color.WHITE);
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        Graphics2D g2d = (Graphics2D) g;
+        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+        // 1. Dibujar aristas primero (quedan por detrÃ¡s de los nodos)
+        for (Arista a : aristas) {
+            a.pintar(g2d);
+        }
+
+        // 2. Dibujar nodos encima
+        for (int i = 0; i < nodos.size(); i++) {
+            Nodo n = nodos.get(i);
+            int indiceColor = coloresNodos[i] % paleta.length;
+            n.pintar(g2d, paleta[indiceColor]);
+        }
+    }
+}
+
+========== C:\Users\remag\OneDrive\Desktop\ColoreoDeGrafos\src\Arista.java ==========
+import java.awt.*;
+
+public class Arista {
+    private int x1, y1, x2, y2;
+
+    public Arista(int x1, int y1, int x2, int y2) {
+        this.x1 = x1;
+        this.y1 = y1;
+        this.x2 = x2;
+        this.y2 = y2;
+    }
+
+    public int getX1() { return x1; }
+    public void setX1(int x1) { this.x1 = x1; }
+
+    public int getY1() { return y1; }
+    public void setY1(int y1) { this.y1 = y1; }
+
+    public int getX2() { return x2; }
+    public void setX2(int x2) { this.x2 = x2; }
+
+    public int getY2() { return y2; }
+    public void setY2(int y2) { this.y2 = y2; }
+
+    public void pintar(Graphics g) {
+        // FIX: se agrega color y grosor de lÃ­nea para que las aristas sean visibles
+        Graphics2D g2d = (Graphics2D) g;
+        g2d.setColor(Color.DARK_GRAY);
+        g2d.setStroke(new BasicStroke(3));
+        g2d.drawLine(x1, y1, x2, y2);
+    }
+}
+
+========== C:\Users\remag\OneDrive\Desktop\ColoreoDeGrafos\src\Nodo.java ==========
+import java.awt.*;
+
+public class Nodo {
+    private int id;
+    private String nombre;
+    private float x, y;
+    public static final int diametro = 40;
+
+    public Nodo(int id, String nombre, float x, float y) {
+        this.id = id;
+        this.nombre = nombre;
+        this.x = x;
+        this.y = y;
+    }
+
+    public int getId() { return id; }
+    public float getX() { return x; }
+    public float getY() { return y; }
+    public String getNombre() { return nombre; }
+
+    public void pintar(Graphics g, Color colorNodo) {
+        g.setColor(colorNodo);
+        g.fillOval((int) x - diametro / 2, (int) y - diametro / 2, diametro, diametro);
+        g.setColor(Color.BLACK);
+        g.drawOval((int) x - diametro / 2, (int) y - diametro / 2, diametro, diametro);
+
+        FontMetrics fm = g.getFontMetrics();
+        int width = fm.stringWidth(nombre);
+        int height = fm.getHeight();
+        int ascent = fm.getAscent();
+        g.drawString(nombre, (int) x - width / 2, (int) y + (ascent - height / 2));
+    }
+}
